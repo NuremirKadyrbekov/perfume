@@ -239,6 +239,13 @@
   overflow: hidden;
   background: #fff;
 }
+.cardBackdrop {
+  position:absolute;
+  inset:0 0 auto;
+  height:50%;
+  overflow:hidden;
+  z-index:0;
+}
 .cardBackground {
   object-fit: cover;
   z-index: 0;
@@ -330,19 +337,7 @@
   font-size: max(12px, calc(21 * var(--u)));
   line-height: 1.35;
   color: #59595f;
-  margin-bottom: calc(5 * var(--u));
-  overflow-wrap: anywhere;
-}
-.description {
-  font-size: max(12px, calc(23 * var(--u)));
-  line-height: 1.2;
-  margin: 0 0 calc(13 * var(--u));
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 2.4em;
-  color: #414147;
+  margin-bottom: max(8px,calc(12 * var(--u)));
   overflow-wrap: anywhere;
 }
 .prices {
@@ -385,6 +380,7 @@
     flex-shrink: 0;
   }
 }
+.withoutPrice { .inStock,.outStock { margin-top:auto; padding-top:calc(7 * var(--u)); } }
 .outStock {
   color: #8b8b91;
 }

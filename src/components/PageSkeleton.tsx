@@ -6,7 +6,7 @@ function HeaderSkeleton({home=false}:{home?:boolean}) {
  return <div className={home?s.homeHeader:s.header} aria-hidden="true"><Bone className={s.menu}/>{home&&<Bone className={s.homeEmblem}/>}<div className={s.brand}><Bone/><Bone/></div>{home&&<Bone className={s.homeTagline}/>}{!home&&<Bone className={s.heart}/>}</div>;
 }
 export function ProductGridSkeleton() {
- return <div className={s.productGrid} role="status" aria-label="Загрузка ароматов"><span className={s.srOnly}>Загружаем ароматы…</span>{Array.from({length:6},(_,i)=><div className={s.productCard} key={i} aria-hidden="true"><Bone className={s.productImage}/><div className={s.productInfo}><Bone className={s.name}/><Bone className={s.brandLine}/><Bone/><Bone className={s.shortLine}/><Bone className={s.price}/><Bone className={s.stock}/></div></div>)}</div>;
+ return <div className={s.productGrid} role="status" aria-label="Загрузка ароматов"><span className={s.srOnly}>Загружаем ароматы…</span>{Array.from({length:6},(_,i)=><div className={s.productCard} key={i} aria-hidden="true"><Bone className={s.productImage}/><div className={s.productInfo}><Bone className={s.name}/><Bone className={s.brandLine}/><Bone className={s.price}/><Bone className={s.stock}/></div></div>)}</div>;
 }
 export function PageSkeleton({variant}:{variant:Variant}) {
  const title=variant==='catalog'?'Каталог':variant==='favorites'?'Избранное':variant==='contacts'?'Контакты':null;
