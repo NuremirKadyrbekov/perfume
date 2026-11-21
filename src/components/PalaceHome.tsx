@@ -5,11 +5,12 @@ import Image from 'next/image';
 import {motion,useReducedMotion} from 'motion/react';
 import {ProductLink} from './ProductLink';
 import {PopularRail} from './PopularRail';
+import {GenderBadge} from './GenderBadge';
 import {BrandWordmark} from './BrandWordmark';
 import {NewArrivalsCarousel} from './NewArrivalsCarousel';
 import {PalaceDialog} from './PalaceDialog';
 import {ChevronRight} from './Icons';
-import {badgeLabels,genderLabels,type Product,type Settings} from '@/lib/types';
+import {badgeLabels,type Product,type Settings} from '@/lib/types';
 import {money} from '@/lib/catalog';
 import {splitLastWord} from '@/lib/palace';
 import s from './PalaceHome.module.scss';
@@ -23,11 +24,11 @@ function CollectionCard({product:p,index}:{product:Product;index:number}) {
  return <motion.article className={s.collectionCard} initial={reduced?false:{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.55,delay:reduced?0:.32+Math.min(index,5)*.07,ease:[.22,1,.36,1],scale:{duration:.12,delay:0}}} whileTap={{scale:.98}}><ProductLink product={p} aria-label={`${p.brand} ${p.name}`}>
  <div className={s.cardScene}>{p.background_image&&<Image src={p.background_image} alt="" fill sizes="(min-width: 616px) 202px, 33vw" priority={index<3} className={s.sceneImage}/>}</div>
  <div className={s.bottle}><Image src={p.images[0]||'/images/placeholder.svg'} alt={`${p.brand} ${p.name}`} fill sizes="(min-width: 616px) 150px, 25vw" priority={index<3}/></div>
+ {p.gender&&<div className={s.collectionGender}><GenderBadge gender={p.gender} compact/></div>}
  <div className={s.collectionCaption}><h3>{p.name}</h3><p>{p.brand}</p></div>
  </ProductLink></motion.article>;
 }
 function NewProductCard({product:p}:{product:Product}) {
- const gender=p.gender?{women:'WOMEN',men:'MEN',unisex:'UNISEX'}[p.gender]:null;
  const discount=p.price!==null&&p.old_price!==null&&p.old_price>p.price?Math.round((p.old_price-p.price)/p.old_price*100):null;
  return <motion.article className={s.popularCard} whileTap={{scale:.985}}><ProductLink product={p}>
   <div className={s.popularImage}><Image src={p.images[0]||'/images/placeholder.svg'} alt={`${p.brand} ${p.name}`} fill sizes="(min-width: 616px) 240px, 25vw"/></div>
@@ -36,7 +37,7 @@ function NewProductCard({product:p}:{product:Product}) {
    {p.short_description&&<p className={s.newDescription}>{p.short_description}</p>}
    {p.badges.length>0&&<div className={s.newBadges}>{p.badges.map(b=><span key={b} className={`${s.newBadge} ${s['newBadge_'+b]}`}>{b==='discount'&&discount!==null?`Скидка −${discount}%`:badgeLabels[b]}</span>)}</div>}
    <div className={s.newFooter}>
-    {gender&&<span className={`${s.genderLabel} ${s['gender_'+p.gender]}`} aria-label={`Для кого: ${genderLabels[p.gender!]}`}>{gender}</span>}
+    <GenderBadge gender={p.gender}/>
     {p.price!==null&&<div className={s.price}><strong>{money(p.price)}</strong>{discount!==null&&<del>{money(p.old_price)}</del>}</div>}
    </div>
   </div>
