@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { apiError,checkOrigin } from '@/lib/http';
+import {adminSaveFailure} from '@/lib/admin-save-error';
 import { productSchema,categorySchema,bannerSchema,settingsSchema,statusSchema } from '@/lib/validation';
 import { z } from 'zod';
 const tables={products:'products',categories:'categories',banners:'banners',settings:'site_settings'} as const;
@@ -42,7 +43,11 @@ export async function POST(request:Request,{params}:Context) {
      ? db.from('categories').upsert(categorySchema.parse(raw))
      : db.from('banners').upsert(bannerSchema.parse(raw));
   const {data,error}=await mutation.select().single();
-  if(error) return NextResponse.json({error:error.code==='23505'?'Такая ссылка уже используется':error.code==='23514'?'Проверьте значения полей':'Не удалось сохранить. Проверьте категории и права доступа.'},{status:400});
+  if(error) {
+   const {status,...failure}=adminSaveFailure(error,resource);
+   console.error('Admin save failed',{resource,code:error.code});
+   return NextResponse.json(failure,{status});
+  }
   revalidatePath('/','layout');
   return NextResponse.json({data});
  } catch(e){return apiError(e);}

@@ -1,5 +1,6 @@
 import type {Metadata,Viewport} from 'next';
 import {siteUrl} from '@/lib/config';
+import './cyrillic-font.scss';
 import './globals.scss';
 export const metadata:Metadata={metadataBase:new URL(siteUrl),title:{default:'HAYYA — коллекция парфюмерии',template:'%s | HAYYA'},description:'Каталог ароматов: женская, мужская и нишевая парфюмерия. Характеристики, цены в сомах и консультация в WhatsApp.',robots:{index:true,follow:true}};
 export const viewport:Viewport={width:'device-width',initialScale:1,themeColor:'#c7476d'};

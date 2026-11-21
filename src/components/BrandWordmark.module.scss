@@ -1,0 +1,5 @@
+.wordmark { display:inline-flex; flex-direction:column; align-items:center; color:#292928; white-space:nowrap; }
+.primary { display:block; font-size:1em; font-weight:500; font-style:italic; line-height:1.02; letter-spacing:.04em; }
+.secondary { display:block; text-transform:uppercase; font-family:'Inter',var(--palace-font),Arial,sans-serif; font-size:.22em; font-weight:300; line-height:2; letter-spacing:.4em; padding-left:.4em; }
+.classic { text-transform:uppercase; .primary { font-weight:400; font-style:normal; line-height:1.15; letter-spacing:.26em; padding-left:.26em; } .secondary { font-size:.29em; line-height:1.8; letter-spacing:.5em; padding-left:.5em; } }
+.framed { .primary { letter-spacing:.37em; padding-left:.37em; } .secondary { display:flex; align-items:center; gap:.6em; padding-left:0; width:92%; justify-content:center; font-size:.35em; font-weight:400; &::before,&::after { content:''; flex:1; height:1px; background:currentColor; } } }

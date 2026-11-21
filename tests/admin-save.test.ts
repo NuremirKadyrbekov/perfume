@@ -1,0 +1,50 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import {pg_trgm} from '@electric-sql/pglite/contrib/pg_trgm';
+import {adminSaveFailure} from '../src/lib/admin-save-error';
+import {productSchema} from '../src/lib/validation';
+test('ошибки схемы отделяются от прав, категорий и повторной ссылки',()=>{
+ assert.equal(adminSaveFailure({code:'PGRST204'},'products').code,'SCHEMA_UPDATE_REQUIRED');
+ assert.equal(adminSaveFailure({code:'23502',message:'null value in column "price" of relation "products" violates not-null constraint'},'products').status,409);
+ assert.equal(adminSaveFailure({code:'42501'},'products').status,403);
+ assert.equal(adminSaveFailure({code:'23505'},'products').error,'Такая ссылка уже используется');
+ assert.match(adminSaveFailure({code:'P0001',message:'Категория не существует'},'products').error,/категория/);
+});
+test('обновление старой схемы позволяет администратору создать товар без цены и не меняет данные',async()=>{
+ const db=await PGlite.create({extensions:{pg_trgm}});
+ const admin='10000000-0000-4000-8000-000000000001';
+ try {
+  await db.exec(`create role anon nologin;create role authenticated nologin;create schema auth;
+   create table auth.users(id uuid primary key);
+   create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+   grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;
+   insert into auth.users values ('${admin}');`);
+  await db.exec(await readFile('supabase/migrations/202611190001_catalog.sql','utf8'));
+  await db.exec("insert into public.products(name,brand,slug,price,top_notes) values ('Existing','Brand','existing',330,'Original notes')");
+  await db.query('insert into public.admin_users(user_id) values ($1)',[admin]);
+  await assert.rejects(db.exec("insert into public.products(name,brand,slug,price) values ('New','Brand','new',null)"));
+  await assert.rejects(db.exec("select background_image from public.products"));
+  const repair=await readFile('supabase/migrations/202611200002_product_save_compatibility.sql','utf8');
+  await db.exec(repair);await db.exec(repair);
+  assert.deepEqual((await db.query<{price:string;top_notes:string;bg:string}>("select price,top_notes,background_image bg from public.products where slug='existing'")).rows[0],{price:'330.00',top_notes:'Original notes',bg:''});
+  const genderMigration=await readFile('supabase/migrations/202611200003_product_gender.sql','utf8');
+  await db.exec(genderMigration);await db.exec(genderMigration);
+  assert.equal((await db.query<{gender:null}>("select gender from public.products where slug='existing'")).rows[0].gender,null);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[admin]);await db.exec('set role authenticated');
+  const product=productSchema.parse({gender:'unisex',name:'New',brand:'Brand',slug:'new',short_description:'',images:[],category_ids:[],badges:[],published:false,in_stock:true});
+  const fields=Object.keys(product),values=Object.values(product);
+  const inserted=(await db.query<{price:null;background_image:string}>(`insert into public.products (${fields.join(',')}) values (${values.map((_,i)=>'$'+(i+1)).join(',')}) returning price,background_image`,values)).rows[0];
+  assert.equal(inserted.price,null);assert.equal(inserted.background_image,'');
+  assert.equal((await db.query<{gender:string}>("select gender from public.products where slug='new'")).rows[0].gender,'unisex');
+  await db.exec("update public.products set gender='men' where slug='new'");
+  await db.exec("update public.products set gender='women' where slug='new'");
+  await assert.rejects(db.exec("update public.products set gender='invalid' where slug='new'"));
+  await db.exec('reset role');
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await db.exec('set role anon');
+  assert.equal((await db.query("select * from public.products where slug='new'")).rows.length,0);
+  await assert.rejects(db.exec("insert into public.products(name,brand,slug) values ('Forbidden','Brand','forbidden')"));
+ } finally {await db.close();}
+});

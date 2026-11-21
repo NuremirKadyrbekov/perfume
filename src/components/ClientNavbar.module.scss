@@ -1,0 +1,27 @@
+.navbar {
+ --nav-u: clamp(.5px,.16233766vw,1px);
+ position: fixed;
+ z-index: 35;
+ left: 50%;
+ bottom: max(calc(22 * var(--nav-u)), env(safe-area-inset-bottom));
+ transform: translateX(-50%);
+ width: calc(100% - 50 * var(--nav-u));
+ max-width: 570px;
+ height: calc(118 * var(--nav-u));
+ min-height: 68px;
+ display: grid;
+ grid-template-columns: repeat(4,1fr);
+ align-items: center;
+ border-radius: 999px;
+ background: #29292e;
+ > a { display: flex; align-items: center; justify-content: center; height: 100%; padding: 0; color: #89898c; border-radius: 999px; transition: color .2s; }
+ svg { width: calc(38 * var(--nav-u)); height: calc(38 * var(--nav-u)); stroke-width: 2; }
+ span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+ > .active { color: #c16b36; }
+ > .activeHome svg { fill: #c16b36; stroke-width: 1.6; }
+ > a:hover { color: #d08351; }
+ > a:focus-visible { outline: 2px solid #e99c66; outline-offset: 3px; }
+}
+@media (min-width:768px) {
+ .navbar { height: 82px; bottom: 24px; max-width: 550px; svg { width: 30px; height: 30px; } }
+}

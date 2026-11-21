@@ -10,11 +10,18 @@ export function parseFilters(raw: Filters) {
 }
 export function filterDemo(products: Product[], raw: Filters) {
  const f = parseFilters(raw);
- const all = products.filter(p => p.published && (!f.q || `${p.name} ${p.brand}`.toLowerCase().includes(f.q.toLowerCase())) && (!f.category || p.category_ids.includes(f.category)) && (f.min === undefined || p.price >= f.min) && (f.max === undefined || p.price <= f.max) && (!f.stock || p.in_stock) && (!f.badge || p.badges.includes(f.badge as Product['badges'][number])));
- all.sort((a,b) => f.sort === 'price-asc' ? a.price-b.price : f.sort === 'price-desc' ? b.price-a.price : f.sort === 'new' ? b.created_at.localeCompare(a.created_at) : f.sort === 'popular' ? b.popularity-a.popularity : a.sort_order-b.sort_order);
+ const all = products.filter(p => p.published && (!f.q || `${p.name} ${p.brand} ${p.short_description} ${p.description}`.toLowerCase().includes(f.q.toLowerCase())) && (!f.category || p.category_ids.includes(f.category)) && (f.min === undefined || (p.price !== null && p.price >= f.min)) && (f.max === undefined || (p.price !== null && p.price <= f.max)) && (!f.stock || p.in_stock) && (!f.badge || p.badges.includes(f.badge as Product['badges'][number])));
+ all.sort((a,b) => {
+  if(f.sort==='price-asc'||f.sort==='price-desc') {
+   if(a.price===null)return b.price===null?0:1;
+   if(b.price===null)return -1;
+   return f.sort==='price-asc'?a.price-b.price:b.price-a.price;
+  }
+  return f.sort==='new'?b.created_at.localeCompare(a.created_at):f.sort==='popular'?b.popularity-a.popularity:a.sort_order-b.sort_order;
+ });
  return { products: all.slice((f.page-1)*PAGE_SIZE, f.page*PAGE_SIZE), count: all.length };
 }
-export const money = (value: number) => new Intl.NumberFormat('ru-KG').format(value) + ' сом';
+export const money = (value: number | null) => value === null ? 'Цена по запросу' : new Intl.NumberFormat('ru-KG').format(value) + ' сом';
 export function whatsappLink(phone: string, name?: string, url?: string) {
  const digits = phone.replace(/\D/g,'');
  if (!/^\d{8,15}$/.test(digits)) return null;

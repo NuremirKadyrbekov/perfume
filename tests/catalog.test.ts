@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {filterDemo,parseFilters,whatsappLink} from '../src/lib/catalog';
+import {filterDemo,parseFilters,whatsappLink,money} from '../src/lib/catalog';
 import {demoProducts} from '../src/lib/demo';
 import {productSchema,bannerSchema,statusSchema} from '../src/lib/validation';
 test('скрытые товары недоступны, отсутствие не скрывает товар',()=>{
@@ -24,4 +24,33 @@ test('цены и внутренние ссылки валидируются',()
  assert.equal(bannerSchema.safeParse({title:'x',subtitle:'',image:'',button_text:'x',href:'//evil.test',published:true,sort_order:0}).success,false);
  assert.equal(statusSchema.safeParse({id:demoProducts[0].id}).success,false);
  assert.equal(statusSchema.safeParse({id:demoProducts[0].id,published:false,in_stock:true}).success,true);
+});
+
+test('товар создаётся без цен и дополнительных характеристик',()=>{
+ const {price,old_price,description,volume,concentration,country,sort_order,popularity,...basic}=demoProducts[0];
+ const result=productSchema.parse(basic);
+ assert.equal(result.price,null);assert.equal(result.old_price,null);
+ assert.equal(result.description,'');assert.equal(result.volume,'');assert.equal(result.concentration,'');
+ assert.equal(result.sort_order,0);assert.equal(result.popularity,0);
+ assert.equal(productSchema.safeParse({...basic,old_price:100}).success,false);
+ assert.equal(productSchema.safeParse({...basic,price:0,old_price:null}).success,true);
+});
+test('пустая цена не считается нулевой и идёт последней при сортировке',()=>{
+ const items=[{...demoProducts[0],price:null,old_price:null},{...demoProducts[1],price:0},{...demoProducts[2],price:100}];
+ assert.equal(money(null),'Цена по запросу');assert.equal(money(0),'0 сом');
+ assert.equal(filterDemo(items,{}).count,3);
+ assert.equal(filterDemo(items,{min:'0'}).count,2);
+ assert.equal(filterDemo(items,{max:'50'}).count,1);
+ assert.deepEqual(filterDemo(items,{sort:'price-asc'}).products.map(p=>p.price),[0,100,null]);
+ assert.deepEqual(filterDemo(items,{sort:'price-desc'}).products.map(p=>p.price),[100,0,null]);
+});
+test('назначение аромата выбирается отдельно от категорий и обязательно для новых товаров',()=>{
+ const {id,gender,...fresh}=demoProducts[0];
+ assert.equal(productSchema.safeParse(fresh).success,false);
+ for(const gender of ['men','women','unisex'] as const){
+  const value=productSchema.parse({...fresh,category_ids:[],gender});
+  assert.equal(value.gender,gender);assert.deepEqual(value.category_ids,[]);
+ }
+ assert.equal(productSchema.safeParse({...fresh,gender:'invalid'}).success,false);
+ assert.equal(productSchema.parse({...fresh,id}).gender,null);
 });

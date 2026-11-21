@@ -1,0 +1,4 @@
+Tool: built-in image_gen (transparent background).
+Edit target: user-provided Hayat Parfume logo.
+
+Extract ONLY the dark graphite calligraphic monogram symbol from the upper center of the provided logo. Preserve its exact original shape, proportions, curves, sharp ends, color, and negative spaces. Remove ALL text (HAYAT, PARFUME), horizontal lines, white disk and black outer background. Output a clean tightly framed high resolution transparent PNG containing only that single original monogram. No redesign, no new lettering, no shadow, no border.
