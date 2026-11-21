@@ -22,10 +22,10 @@
 .menuButton { position:absolute; z-index:2; top:0; left:0; display:flex; align-items:center; justify-content:flex-start; width:max(44px,calc(52 * var(--u))); height:max(44px,calc(42 * var(--u))); padding:0; border:0; background:none; color:#252531; svg { width:calc(48 * var(--u)); height:calc(40 * var(--u)); overflow:visible; } }
 .homeBrand { position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; width:100%; &::before { content:''; position:absolute; z-index:-1; pointer-events:none; left:50%; top:-32px; width:clamp(230px,58vw,440px); height:clamp(220px,42vw,320px); background:radial-gradient(ellipse at 42% 38%,#eac59a4d,transparent 65%),radial-gradient(ellipse at 64% 55%,#e6bcb82e,transparent 62%); transform:translateX(-50%); opacity:.65; animation:brandGlow 9s ease-in-out infinite alternate; } }
 @keyframes brandGlow { from { opacity:.45; transform:translateX(-50%) scale(.96); } to { opacity:.8; transform:translateX(-50%) scale(1.04); } }
-.brandPhrase { max-width:280px; padding-inline:12px; margin:14px 0 0; color:#8b817b; font-size:clamp(11px,calc(16 * var(--u)),14px); line-height:1.6; font-weight:400; letter-spacing:.015em; text-align:center; }
+.brandPhrase { max-width:265px; padding-inline:12px; margin:11px 0 0; color:#8b817b; font-size:clamp(11px,calc(15 * var(--u)),13px); line-height:1.6; font-weight:400; letter-spacing:.015em; text-align:center; }
 @media(prefers-reduced-motion:reduce) { .homeBrand::before { animation:none; opacity:.6; } }
-.homeSymbol { width:calc(140 * var(--u)); height:calc(140 * var(--u)); object-fit:contain; }
-.storeName { font-size:calc(42 * var(--u)); line-height:1; font-weight:400; margin:0; }
+.homeSymbol { width:calc(124 * var(--u)); height:calc(124 * var(--u)); object-fit:contain; }
+.storeName { font-size:calc(38 * var(--u)); line-height:1; font-weight:400; margin:0; }
 .featured { margin-top: calc(59 * var(--u)); }
 .sectionHeading {
  display: flex;
