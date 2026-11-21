@@ -21,8 +21,8 @@
 .contactCard { display:flex; align-items:flex-start; gap:20px; padding:26px 24px; border-radius:26px; background:#fff; box-shadow:0 8px 22px #0000000c; >div { flex:1; min-width:0; display:flex; flex-direction:column; gap:16px; } }
 .contactIcon { width:28px; height:28px; border-radius:9px; }.contactTitle { width:110px; height:22px; }.contactValue { width:80%; max-width:300px; height:17px; }
 .homePage { --u:clamp(.5px,.16233766vw,1px); background:#f3f3f5; .main { max-width:1200px; padding:calc(34 * var(--u)) calc(28 * var(--u)) calc(165 * var(--u)); } }
-.homeHeader { position:relative; display:flex; flex-direction:column; align-items:center; >.menu { position:absolute; top:0; left:0; width:max(26px,calc(48 * var(--u))); height:max(26px,calc(40 * var(--u))); } >.brand { width:calc(208 * var(--u)); align-items:center; gap:calc(7 * var(--u)); >span:first-child { width:100%; height:calc(36 * var(--u)); } >span:last-child { width:92%; height:calc(13 * var(--u)); } } }
-.homeEmblem { width:calc(100 * var(--u)); height:calc(124 * var(--u)); background:transparent; &::after { display:none; } }
+.homeHeader { position:relative; display:flex; flex-direction:column; align-items:center; >.menu { position:absolute; top:0; left:0; width:max(26px,calc(48 * var(--u))); height:max(26px,calc(40 * var(--u))); } >.brand { width:calc(145.6 * var(--u)); align-items:center; gap:calc(7 * var(--u)); >span:first-child { width:100%; height:calc(25.2 * var(--u)); } >span:last-child { width:92%; height:calc(9.1 * var(--u)); } } }
+.homeEmblem { width:calc(70 * var(--u)); height:calc(86.8 * var(--u)); background:transparent; &::after { display:none; } }
 .homeTagline { width:180px; height:16px; margin-top:11px; }
 .homeSectionHeading,.popularHeading { display:flex; align-items:center; justify-content:space-between; gap:16px; >span:first-child { width:60%; height:calc(34 * var(--u)); } >span:last-child { width:calc(120 * var(--u)); height:max(32px,calc(43 * var(--u))); border-radius:calc(13 * var(--u)); } }
 .homeSectionHeading { margin-top:calc(59 * var(--u)); }
