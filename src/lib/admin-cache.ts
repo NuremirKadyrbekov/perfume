@@ -3,7 +3,7 @@ import type {Product,Category,Banner,Settings} from './types';
 export type AdminSection='products'|'categories'|'banners'|'settings';
 export type AdminEntity=Product|Category|Banner|Settings;
 export type AdminResult={data:AdminEntity[];count?:number};
-export type AdminView={search:string;published:string;page:number};
+export type AdminView={search:string;published:string;page:number;gender?:string;category?:string};
 export const ADMIN_CACHE_SYNC_KEY='hayat-admin-cache-change';
 const sections:AdminSection[]=['products','categories','banners','settings'];
 export class AdminApiError extends Error {constructor(message:string,public status:number){super(message);}}
@@ -19,6 +19,8 @@ export async function adminTransport(key:string,method='GET',body?:unknown,signa
 export function adminRequestKey(section:string,view:Partial<AdminView>={}){
  if(section!=='products')return section;
  const params=new URLSearchParams({q:(view.search||'').slice(0,100),published:['true','false'].includes(view.published||'')?view.published!:'',page:String(Math.max(1,Math.min(10000,Math.floor(Number(view.page)||1))))});
+ if(['men','women','unisex'].includes(view.gender||''))params.set('gender',view.gender!);
+ if(view.category)params.set('category',view.category);
  return `${section}?${params}`;
 }
 export function affectedAdminSections(section:AdminSection):AdminSection[]{

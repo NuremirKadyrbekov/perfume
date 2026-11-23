@@ -3,6 +3,7 @@ import { revalidatePath,revalidateTag } from 'next/cache';
 import {PUBLIC_PRODUCTS_TAG,PUBLIC_SITE_TAG} from '@/lib/public-cache';
 import { requireAdmin } from '@/lib/auth';
 import { apiError,checkOrigin } from '@/lib/http';
+import {adminProductFiltersSchema} from '@/lib/admin-product-filters';
 import {adminSaveFailure} from '@/lib/admin-save-error';
 import { productSchema,categorySchema,bannerSchema,settingsSchema,statusSchema } from '@/lib/validation';
 import { z } from 'zod';
@@ -25,6 +26,9 @@ export async function GET(request:Request,{params}:Context) {
    const q=(url.searchParams.get('q')||'').slice(0,100);
    if(q) query=query.ilike('search_text',`%${q.replace(/[\\%_]/g,'\\$&')}%`);
    if(url.searchParams.get('published')==='true'||url.searchParams.get('published')==='false') query=query.eq('published',url.searchParams.get('published')==='true');
+   const filters=adminProductFiltersSchema.parse({gender:url.searchParams.get('gender')||'',category:url.searchParams.get('category')||''});
+   if(filters.gender)query=query.eq('gender',filters.gender);
+   if(filters.category)query=query.contains('category_ids',[filters.category]);
    const page=Math.max(1,Math.min(10000,Number(url.searchParams.get('page'))||1));
    query=query.order('sort_order').order('id').range((page-1)*30,page*30-1);
   } else if(resource!=='settings') query=query.order('sort_order');
