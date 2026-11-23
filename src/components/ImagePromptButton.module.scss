@@ -1,0 +1,8 @@
+.dialog { width:min(640px,calc(100vw - 28px)); max-height:calc(100svh - 36px); padding:0; border:0; border-radius:28px; background:#fff; color:#292930; font-family:'Inter',var(--palace-font),Arial,sans-serif; overflow:auto; overscroll-behavior:contain; box-shadow:0 25px 100px #16161e33; &::backdrop { background:#1c1c2766; backdrop-filter:blur(6px); } }
+.header { position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:22px 24px; background:#ffffffed; backdrop-filter:blur(10px); border-bottom:1px solid #f0f0f3; span { color:#a1a1aa; font-size:11px; } h2 { font-size:23px; font-weight:600; letter-spacing:-.03em; line-height:1.2; margin:6px 0 0; } }
+.body { padding:22px 24px; }
+.hint { font-size:12px; line-height:1.7; color:#92929b; margin:0 0 18px; }
+.text { display:block; width:100%; height:clamp(220px,42svh,380px); resize:vertical; padding:16px; border:1px solid #e4e4e9; border-radius:16px; background:#f8f8fa; color:#60606b; font:400 14px/1.7 'Inter',var(--palace-font),Arial,sans-serif; &:focus { outline:2px solid #c65a23; outline-offset:2px; } }
+.footer { position:sticky; bottom:0; padding:16px 24px 22px; background:#fffffff5; backdrop-filter:blur(10px); border-top:1px solid #f0f0f3; >button { width:100%; } }
+.error { margin:0 0 12px; color:#b35850; font-size:12px; line-height:1.6; }
+@media(max-width:359px) { .header,.body { padding:20px; } .footer { padding:16px 20px 20px; } .text { font-size:16px; } }
