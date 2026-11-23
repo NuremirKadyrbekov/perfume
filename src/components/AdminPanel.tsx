@@ -5,6 +5,8 @@ import {useRouter} from 'next/navigation';
 import {badgeLabels,genderLabels,type Product,type Category,type Banner,type Settings as SiteSettings} from '@/lib/types';
 import {money} from '@/lib/catalog';
 import {invalidateClientCatalog} from '@/lib/catalog-cache';
+import {adminRequestKey,AdminRequestCancelled,type AdminSection,type AdminResult} from '@/lib/admin-cache';
+import {useAdminCache,useAdminCacheRevision} from './AdminCacheProvider';
 import {defaultSettings} from '@/lib/demo';
 import {PRODUCT_IMAGE_PROMPT} from '@/lib/product-image-prompt';
 import {ImageUploader} from './ImageUploader';
@@ -20,35 +22,52 @@ const links=adminSections;
 type Entity=Product|Category|Banner|SiteSettings;
 const emptyProduct=():Product=>({id:'',slug:'',name:'',brand:'',gender:null,price:null,old_price:null,short_description:'',description:'',volume:'',concentration:'',country:'',background_image:'',images:[],category_ids:[],badges:[],published:false,in_stock:true,sort_order:0,popularity:0,created_at:new Date().toISOString()});
 function slugify(value:string){const map:Record<string,string>={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};return value.toLowerCase().split('').map(c=>map[c]??c).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,160);}
-async function api(resource:string,method='GET',body?:unknown,signal?:AbortSignal){const res=await fetch(`/api/admin/${resource}`,{method,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,cache:'no-store',signal});const result=await res.json();if(!res.ok)throw new Error(result.error||'Ошибка запроса');return result;}
 export function AdminPanel({section}:{section:string}) {
  const setNavigationDirty=useAdminNavigation();
- const request=useRef<AbortController|null>(null);
- const [categoriesLoaded,setCategoriesLoaded]=useState(false),[categoriesLoading,setCategoriesLoading]=useState(false);
- const router=useRouter();const [rows,setRows]=useState<Entity[]>([]),[categories,setCategories]=useState<Category[]>([]),[editing,setEditing]=useState<Entity|null>(null),[preview,setPreview]=useState(false),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[q,setQ]=useState(''),[search,setSearch]=useState(''),[published,setPublished]=useState(''),[page,setPage]=useState(1),[count,setCount]=useState(0),[pendingDelete,setPendingDelete]=useState<Entity|null>(null),[dirty,setDirty]=useState(false),[uploading,setUploading]=useState(false),[productTab,setProductTab]=useState<'main'|'parameters'>('main');
- useEffect(()=>{const t=setTimeout(()=>{setSearch(q);setPage(1);},300);return()=>clearTimeout(t);},[q]);
- const load=useCallback(async()=>{
-  request.current?.abort();const controller=new AbortController();request.current=controller;
-  setLoading(true);setError('');
+ const cache=useAdminCache(),revision=useAdminCacheRevision();
+ const [initialView]=useState(()=>cache.getView(section));
+ const [initialResult]=useState(()=>cache.peek(adminRequestKey(section,initialView))?.value);
+ const request=useRef(0),shownKey=useRef(initialResult?adminRequestKey(section,initialView):'');
+ const [categoriesLoading,setCategoriesLoading]=useState(false),[refreshing,setRefreshing]=useState(false);
+ const router=useRouter();const [rows,setRows]=useState<Entity[]>(initialResult?.data||[]),[categories,setCategories]=useState<Category[]>(()=>cache.peek('categories')?.value.data as Category[]||[]),[editing,setEditing]=useState<Entity|null>(()=>section==='settings'&&initialResult?structuredClone(initialResult.data[0]||defaultSettings):null),[preview,setPreview]=useState(false),[loading,setLoading]=useState(!initialResult),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[q,setQ]=useState(initialView.search),[search,setSearch]=useState(initialView.search),[published,setPublished]=useState(initialView.published),[page,setPage]=useState(initialView.page),[count,setCount]=useState(initialResult?.count||0),[pendingDelete,setPendingDelete]=useState<Entity|null>(null),[dirty,setDirty]=useState(false),[uploading,setUploading]=useState(false),[productTab,setProductTab]=useState<'main'|'parameters'>('main');
+ const dirtyRef=useRef(dirty),savingRef=useRef(saving);dirtyRef.current=dirty;savingRef.current=saving;
+ const key=adminRequestKey(section,{search,published,page});
+ useEffect(()=>{const t=setTimeout(()=>{setSearch(q);if(q!==search)setPage(1);},300);return()=>clearTimeout(t);},[q,search]);
+ useEffect(()=>{cache.setView(section,{search,published,page});},[cache,section,search,published,page]);
+ const load=useCallback(async(force=false)=>{
+  const token=++request.current;setError('');
+  const cached=cache.peek(key);
+  const apply=(result:AdminResult)=>{
+   shownKey.current=key;setRows(result.data);setCount(result.count||0);
+   // A refresh must not replace an unsaved settings form or an active save.
+   if(section==='settings'&&!dirtyRef.current&&!savingRef.current)setEditing(structuredClone(result.data[0]||defaultSettings));
+  };
+  if(cached){apply(cached.value);setLoading(false);}
+  else if(shownKey.current!==key){setRows([]);setCount(0);setLoading(true);}
+  setRefreshing(!cached?.fresh||force);
   try{
-   const params=section==='products'?`?q=${encodeURIComponent(search)}&published=${published}&page=${page}`:'';
-   const result=await api(section+params,'GET',undefined,controller.signal);
-   if(controller.signal.aborted)return;
-   setRows(result.data);setCount(result.count||0);
-   if(section==='settings'){setEditing(result.data[0]||defaultSettings);setDirty(false);}
-  }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Ошибка загрузки');}
-  finally{if(!controller.signal.aborted)setLoading(false);}
- },[section,search,published,page]);
- useEffect(()=>{setEditing(null);setPreview(false);setDirty(false);void load();return()=>request.current?.abort();},[load]);
+   const result=await cache.load(key,force);
+   if(token===request.current)apply(result);
+  }catch(e){if(token===request.current&&!(e instanceof AdminRequestCancelled)&&!(e instanceof Error&&e.name==='AbortError'))setError(e instanceof Error?e.message:'Ошибка загрузки');}
+  finally{if(token===request.current){setLoading(false);setRefreshing(false);}}
+ },[cache,key,section]);
+ useEffect(()=>{void load();return()=>{request.current++;};},[load,revision]);
+ useEffect(()=>{
+  const refresh=()=>{if(document.visibilityState==='visible'&&!cache.peek(key)?.fresh)void load();};
+  window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
+  return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+ },[cache,key,load]);
  useEffect(()=>{setNavigationDirty(dirty);return()=>setNavigationDirty(false);},[dirty,setNavigationDirty]);
  useEffect(()=>{
-  if(!['products','settings'].includes(section)||!editing||categoriesLoaded)return;
-  const controller=new AbortController();setCategoriesLoading(true);
-  api('categories','GET',undefined,controller.signal).then(result=>{
-   if(!controller.signal.aborted){setCategories(result.data);setCategoriesLoaded(true);setCategoriesLoading(false);}
-  }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Не удалось загрузить категории');}).finally(()=>{if(!controller.signal.aborted)setCategoriesLoading(false);});
-  return()=>controller.abort();
- },[Boolean(editing),section,categoriesLoaded]);
+  if(!['products','settings'].includes(section)||!editing)return;
+  let active=true;const cached=cache.peek('categories');
+  if(cached)setCategories(cached.value.data as Category[]);
+  setCategoriesLoading(!cached);
+  cache.load('categories').then(result=>{if(active)setCategories(result.data as Category[]);})
+   .catch(e=>{if(active&&!(e instanceof AdminRequestCancelled)&&!(e instanceof Error&&e.name==='AbortError'))setError(e instanceof Error?e.message:'Не удалось загрузить категории');})
+   .finally(()=>{if(active)setCategoriesLoading(false);});
+  return()=>{active=false;};
+ },[Boolean(editing),section,cache,revision]);
  useEffect(()=>{const handler=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();}};window.addEventListener('beforeunload',handler);return()=>window.removeEventListener('beforeunload',handler);},[dirty]);
  useEffect(()=>{
   if(!editing&&!preview&&!pendingDelete)return;
@@ -64,12 +83,12 @@ export function AdminPanel({section}:{section:string}) {
   const overflow=document.body.style.overflow;document.body.style.overflow='hidden';document.addEventListener('keydown',handler);
   return()=>{document.body.style.overflow=overflow;document.removeEventListener('keydown',handler);previous?.focus();};
  },[Boolean(editing),preview,pendingDelete,dirty,uploading,saving,section]);
- function change(patch:Record<string,unknown>){setEditing(prev=>prev?{...prev,...patch} as Entity:null);setDirty(true);}
+ function change(patch:Record<string,unknown>){dirtyRef.current=true;setEditing(prev=>prev?{...prev,...patch} as Entity:null);setDirty(true);}
  function open(row?:Entity,tab:'main'|'parameters'='main'){setProductTab(tab);setError('');setNotice('');setPreview(false);setDirty(false);setEditing(row?structuredClone(row):section==='products'?emptyProduct():section==='categories'?{id:'',name:'',slug:'',image:'',sort_order:0}:{id:'',title:'',subtitle:'',image:'',button_text:'Смотреть коллекцию',href:'/catalog',published:false,sort_order:0});}
  function close(){if(uploading)return;if(dirty&&!window.confirm('Закрыть без сохранения изменений?'))return;setEditing(null);setPreview(false);setDirty(false);}
- async function save(e:React.FormEvent){e.preventDefault();if(!editing||saving||uploading)return;setSaving(true);setError('');try{const body={...editing} as Record<string,unknown>;if(!body.id)delete body.id;delete body.created_at;await api(section,'POST',body);invalidateClientCatalog();setNotice('Изменения сохранены');setDirty(false);if(section!=='settings')setEditing(null);await load();router.refresh();}catch(e){setError(e instanceof Error?e.message:'Не удалось сохранить');}finally{setSaving(false);}}
- async function toggle(p:Product,key:'published'|'in_stock'){setSaving(true);setError('');try{await api('products','PATCH',{id:p.id,[key]:!p[key]});invalidateClientCatalog();await load();setNotice('Статус обновлён');router.refresh();}catch(e){setError(e instanceof Error?e.message:'Ошибка');}finally{setSaving(false);}}
- async function remove(){if(!pendingDelete)return;setSaving(true);setError('');try{await api(section,'DELETE',{id:pendingDelete.id});invalidateClientCatalog();setPendingDelete(null);setNotice('Запись удалена');await load();router.refresh();}catch(e){setError(e instanceof Error?e.message:'Ошибка удаления');}finally{setSaving(false);}}
+ async function save(e:React.FormEvent){e.preventDefault();if(!editing||saving||uploading)return;setSaving(true);setError('');try{const body={...editing} as Record<string,unknown>;if(!body.id)delete body.id;delete body.created_at;const saved=await cache.mutate(section as AdminSection,'POST',body);if(section==='settings'&&'data' in saved&&!Array.isArray(saved.data))setEditing(structuredClone(saved.data));dirtyRef.current=false;invalidateClientCatalog();setNotice('Изменения сохранены');setDirty(false);if(section!=='settings')setEditing(null);await load();router.refresh();}catch(e){setError(e instanceof Error?e.message:'Не удалось сохранить');}finally{setSaving(false);}}
+ async function toggle(p:Product,key:'published'|'in_stock'){setSaving(true);setError('');try{await cache.mutate('products','PATCH',{id:p.id,[key]:!p[key]});invalidateClientCatalog();await load();setNotice('Статус обновлён');router.refresh();}catch(e){setError(e instanceof Error?e.message:'Ошибка');}finally{setSaving(false);}}
+ async function remove(){if(!pendingDelete)return;setSaving(true);setError('');try{await cache.mutate(section as AdminSection,'DELETE',{id:pendingDelete.id});invalidateClientCatalog();setPendingDelete(null);setNotice('Запись удалена');await load();router.refresh();}catch(e){setError(e instanceof Error?e.message:'Ошибка удаления');}finally{setSaving(false);}}
 
  const title=links.find(l=>l.href===section)?.label||'Коллекция';
  const input=(label:string,key:string,type='text',required=false)=><label key={key}>{label}<input type={type} required={required} value={(editing as unknown as Record<string,string|number|null>)?.[key]??''} min={type==='number'?0:undefined} max={type==='number'?10000000:undefined} step={type==='number'?'0.01':undefined} onChange={e=>change({[key]:type==='number'?(e.target.value===''&&(key==='old_price'||key==='price')?null:Number(e.target.value)):e.target.value})}/></label>;
@@ -77,6 +96,7 @@ export function AdminPanel({section}:{section:string}) {
  return <div className={s.pageContent}><div className={s.pageHeading}><div><h1>{title}</h1><p>{section==='products'?'Ваша коллекция, её наличие и публикация.':section==='categories'?'Помогите посетителям найти свой аромат.':section==='banners'?'Расскажите о главном на первой странице.':'Название магазина, контакты и главная страница.'}</p></div>{section!=='settings'&&<button className={s.primary} onClick={()=>open()}><Plus size={18}/>{section==='products'?'Добавить аромат':section==='categories'?'Добавить категорию':'Добавить баннер'}</button>}</div>
  {notice&&<div role="status" className={s.success}><Check size={17}/>{notice}</div>}{error&&<div role="alert" className={s.error}>{error}<button type="button" onClick={()=>setError('')} aria-label="Закрыть ошибку"><X size={15}/></button></div>}
  {section==='products'&&<div className={s.toolbar}><label className={s.search}><Search size={18}/><input aria-label="Найти аромат" placeholder="Поиск по названию и бренду" value={q} onChange={e=>setQ(e.target.value)}/></label><select aria-label="Фильтр публикации" value={published} onChange={e=>{setPublished(e.target.value);setPage(1);}}><option value="">Все статусы</option><option value="true">Опубликованы</option><option value="false">Скрыты</option></select><span>Всего: {count}</span></div>}
+ {refreshing&&!loading&&<p className={s.hint} role="status">Обновляем данные…</p>}
  {loading?<AdminDataSkeleton section={section}/>:section==='settings'?null:rows.length===0?<div className={s.empty}><Package size={38}/><h2>{search?'Ничего не найдено':'Пока здесь пусто'}</h2><p>{search?'Измените поисковый запрос.':'Добавьте первую запись, чтобы наполнить сайт.'}</p>{!search&&<button className={s.primary} onClick={()=>open()}>Добавить</button>}</div>:<AdminRecords rows={rows} section={section} saving={saving} onEdit={open} onToggle={toggle} onDelete={setPendingDelete}/>}
  {section==='products'&&count>30&&<div className={s.pagination}><button disabled={page===1||loading} onClick={()=>setPage(p=>p-1)}>Назад</button><span>{page} / {Math.ceil(count/30)}</span><button disabled={page*30>=count||loading} onClick={()=>setPage(p=>p+1)}>Далее</button></div>}
  {editing&&<div className={section==='settings'?s.settingsWrap:s.overlay}><section className={section==='settings'?s.settingsForm:s.editor} role={section==='settings'?undefined:'dialog'} aria-modal={section==='settings'?undefined:true} aria-label="Редактирование"><form onSubmit={save}><header className={s.editorHeading}><div><h2>{section==='settings'?'Настройки магазина':section==='products'&&productTab==='parameters'?'Параметры товара':editing.id?'Редактирование':'Новая запись'}</h2><span>{dirty?'Есть несохранённые изменения':'Все изменения сохраняются кнопкой ниже'}</span></div>{section!=='settings'&&<button type="button" onClick={close} className={s.iconButton} aria-label="Закрыть"><X size={22}/></button>}</header><div className={s.editorBody}>
