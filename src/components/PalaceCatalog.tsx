@@ -19,6 +19,8 @@ import { PAGE_SIZE, parseFilters } from "@/lib/catalog";
 import type { Category, Filters, Product, Settings } from "@/lib/types";
 import s from "./PalaceCatalog.module.scss";
 
+const genderOptions=[{value:'',label:'Все'},{value:'men',label:'Мужские'},{value:'women',label:'Женские'},{value:'unisex',label:'Универсальный'}] as const;
+
 type Props = {
   settings: Settings;
   categories: Category[];
@@ -231,6 +233,14 @@ export function PalaceCatalog({
               </span>
             )}
           </motion.button>
+        </div>
+        <div className={s.genderSwitch} role="group" aria-label="Для кого аромат">
+          {genderOptions.map(option=><motion.button key={option.value} type="button"
+            className={(filters.gender||'')===option.value?s.genderSelected:undefined}
+            aria-pressed={(filters.gender||'')===option.value}
+            whileTap={reduced?undefined:{scale:.97}}
+            onClick={()=>navigate({...filters,q:query,gender:option.value,page:'1'})}
+          >{option.label}</motion.button>)}
         </div>
         <div
           className={s.categories}

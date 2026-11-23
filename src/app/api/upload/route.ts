@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import sharp from 'sharp';
+import {ImageOptimizationError,optimizeImage} from '@/lib/optimize-image';
 import { requireAdmin } from '@/lib/auth';
 import { checkOrigin,apiError } from '@/lib/http';
 export const runtime='nodejs';
@@ -12,12 +12,15 @@ export async function POST(request:Request) {
   if(Number(request.headers.get('content-length'))>9*1024*1024) return NextResponse.json({error:'Максимум 8 МБ на фотографию'},{status:413});
   const form=await request.formData();const file=form.get('file');
   if(!(file instanceof File)||file.size>8*1024*1024||!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type)) return NextResponse.json({error:'Выберите JPG, PNG, WebP или AVIF до 8 МБ.'},{status:400});
-  let buffer:Buffer;
-  try { buffer=await sharp(Buffer.from(await file.arrayBuffer()),{limitInputPixels:40000000}).rotate().resize(1800,1800,{fit:'inside',withoutEnlargement:true}).webp({quality:86}).toBuffer(); }
-  catch { return NextResponse.json({error:'Не удалось прочитать изображение.'},{status:400}); }
+  let optimized:Awaited<ReturnType<typeof optimizeImage>>;
+  try { optimized=await optimizeImage(Buffer.from(await file.arrayBuffer())); }
+  catch(error) {
+   if(error instanceof ImageOptimizationError)return NextResponse.json({error:error.message},{status:error.code==='IMAGE_TOO_LARGE'?422:400});
+   throw error;
+  }
   const path=`catalog/${crypto.randomUUID()}.webp`;
-  const response=await fetch(`https://${host}/${encodeURIComponent(zone)}/${path}`,{method:'PUT',headers:{AccessKey:key,'Content-Type':'application/octet-stream'},body:new Uint8Array(buffer),signal:AbortSignal.timeout(30000)});
+  const response=await fetch(`https://${host}/${encodeURIComponent(zone)}/${path}`,{method:'PUT',headers:{AccessKey:key,'Content-Type':'image/webp'},body:new Uint8Array(optimized.buffer),signal:AbortSignal.timeout(30000)});
   if(!response.ok) throw new Error('Upload failed');
-  return NextResponse.json({url:`${cdn.replace(/\/$/,'')}/${path}`});
+  return NextResponse.json({url:`${cdn.replace(/\/$/,'')}/${path}`,bytes:optimized.buffer.byteLength,width:optimized.width,height:optimized.height,format:'webp'},{headers:{'Cache-Control':'private, no-store'}});
  }catch(e){return apiError(e);}
 }

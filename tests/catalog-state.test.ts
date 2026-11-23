@@ -26,3 +26,12 @@ test('поиск находит краткое и подробное описа�
  assert.equal(filterDemo([product],{q:'уникальный'}).count,1);
  assert.equal(filterDemo([product],{q:'бархатистый'}).count,1);
 });
+test('назначение сохраняется в URL и учитывается в фильтрах',()=>{
+ const state=readCatalogParams(new URLSearchParams('gender=women&q=rose&category=floral&page=2'));
+ assert.equal(state.filters.gender,'women');
+ assert.deepEqual(readCatalogParams(catalogParams(state.filters)),state);
+ assert.equal(activeFilterCount({gender:'women'}),1);
+ assert.equal(activeFilterCount({gender:'invalid'}),0);
+ assert.equal(readCatalogParams(new URLSearchParams('gender=invalid')).filters.gender,undefined);
+ assert.equal(catalogParams({...state.filters,gender:''}).has('gender'),false);
+});

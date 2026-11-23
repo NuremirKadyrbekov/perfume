@@ -40,4 +40,5 @@
 
 .searchRow { display:grid; grid-template-columns:minmax(0,85fr) minmax(0,15fr); gap:10px; align-items:stretch; }
 .filterButton { height:auto; border-radius:100px; align-self:stretch; }
+.genderSwitch { display:grid; grid-template-columns:.65fr 1fr 1fr 1.5fr; align-items:center; gap:16px; width:100%; max-width:470px; height:52px; padding:14px; margin:22px auto 0; border-radius:100px; background:#eae9eea6; >span { width:100%; height:13px; } }
 @media(max-width:359px){.searchRow{gap:8px}}

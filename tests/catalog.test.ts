@@ -15,6 +15,20 @@ test('поиск, категории, цены, бейджи и сортиров
  assert.ok(filterDemo(demoProducts,{category:demoProducts[0].category_ids[0]}).products.every(p=>p.category_ids.includes(demoProducts[0].category_ids[0])));
 });
 test('некорректные фильтры нормализуются',()=>{assert.equal(parseFilters({page:'-5',min:'NaN'}).page,1);assert.equal(parseFilters({min:'NaN'}).min,undefined);});
+test('назначение фильтруется независимо от категорий и вместе с поиском, ценой и наличием',()=>{
+ const products=[
+  {...demoProducts[0],name:'Atlas',gender:'men' as const,price:100,in_stock:true},
+  {...demoProducts[0],name:'Atlas',gender:'women' as const,price:100,in_stock:true},
+  {...demoProducts[0],name:'Atlas',gender:'unisex' as const,price:100,in_stock:true},
+  {...demoProducts[0],gender:null},
+  {...demoProducts[0],gender:'men' as const,published:false},
+ ];
+ assert.equal(filterDemo(products,{}).count,4);
+ for(const gender of ['men','women','unisex'])assert.equal(filterDemo(products,{gender}).count,1);
+ assert.equal(filterDemo(products,{gender:'invalid'}).count,4);
+ assert.equal(filterDemo(products,{gender:'men',q:'atlas',category:products[0].category_ids[0],min:'50',max:'200',stock:'true',badge:'popular'}).count,1);
+ assert.equal(filterDemo(products,{gender:'men',min:'150'}).count,0);
+});
 test('WhatsApp содержит название и URL, без номера кнопка не создаётся',()=>{
  const link=whatsappLink('+996 555 123 456','Libre','https://shop.test/product/libre')!;
  assert.ok(link.startsWith('https://wa.me/996555123456?'));assert.ok(decodeURIComponent(link).includes('Libre'));assert.equal(whatsappLink(''),null);

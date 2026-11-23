@@ -27,6 +27,7 @@ export async function getProducts(raw: Filters = {}, ids?:string[]) {
  if(f.category) query=query.contains('category_ids',[f.category]);
  if(f.min!==undefined) query=query.gte('price',f.min);
  if(f.max!==undefined) query=query.lte('price',f.max);
+ if(f.gender) query=query.eq('gender',f.gender);
  if(f.stock) query=query.eq('in_stock',true);
  if(f.badge) query=query.contains('badges',[f.badge]);
  const sort = f.sort==='price-asc'||f.sort==='price-desc' ? 'price' : f.sort==='new' ? 'created_at' : f.sort==='popular' ? 'popularity' : 'sort_order';
