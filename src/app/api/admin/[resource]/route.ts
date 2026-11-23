@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath,revalidateTag } from 'next/cache';
+import {PUBLIC_PRODUCTS_TAG,PUBLIC_SITE_TAG} from '@/lib/public-cache';
 import { requireAdmin } from '@/lib/auth';
 import { apiError,checkOrigin } from '@/lib/http';
 import {adminSaveFailure} from '@/lib/admin-save-error';
@@ -7,6 +8,11 @@ import { productSchema,categorySchema,bannerSchema,settingsSchema,statusSchema }
 import { z } from 'zod';
 const tables={products:'products',categories:'categories',banners:'banners',settings:'site_settings'} as const;
 type Context={params:Promise<{resource:string}>};
+function invalidatePublic(resource:string){
+ if(resource==='products'||resource==='categories'||resource==='settings')revalidateTag(PUBLIC_PRODUCTS_TAG,{expire:0});
+ if(resource!=='products')revalidateTag(PUBLIC_SITE_TAG,{expire:0});
+ revalidatePath('/','layout');
+}
 export async function GET(request:Request,{params}:Context) {
  try {
   const {db}=await requireAdmin();
@@ -48,7 +54,7 @@ export async function POST(request:Request,{params}:Context) {
    console.error('Admin save failed',{resource,code:error.code});
    return NextResponse.json(failure,{status});
   }
-  revalidatePath('/','layout');
+  invalidatePublic(resource);
   return NextResponse.json({data});
  } catch(e){return apiError(e);}
 }
@@ -59,7 +65,7 @@ export async function PATCH(request:Request,{params}:Context) {
   const {id,...changes}=statusSchema.parse(await request.json());
   const {data,error}=await db.from('products').update(changes).eq('id',id).select('id,published,in_stock').single();
   if(error) throw error;
-  revalidatePath('/','layout');return NextResponse.json({data});
+  invalidatePublic('products');return NextResponse.json({data});
  } catch(e){return apiError(e);}
 }
 export async function DELETE(request:Request,{params}:Context) {
@@ -70,6 +76,6 @@ export async function DELETE(request:Request,{params}:Context) {
   const {data,error}=await db.from(tables[resource as keyof typeof tables]).delete().eq('id',id).select('id');
   if(error) throw error;
   if(!data?.length) return NextResponse.json({error:'Запись не найдена'},{status:404});
-  revalidatePath('/','layout');return NextResponse.json({ok:true});
+  invalidatePublic(resource);return NextResponse.json({ok:true});
  } catch(e){return apiError(e);}
 }

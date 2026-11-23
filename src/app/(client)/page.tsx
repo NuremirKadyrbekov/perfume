@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { getSite, getProducts } from "@/lib/data";
 import { PalaceHome } from "@/components/PalaceHome";
+import { alternateNewArrivals } from "@/lib/new-arrivals";
 import { palaceFont } from "@/lib/palace-font";
 import s from "@/components/PalaceHome.module.scss";
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export default async function Home() {
       <PalaceHome
         settings={settings}
         popularProducts={popular.products.slice(0, 12)}
-        newProducts={fresh.products.slice(0, 12)}
+        newProducts={alternateNewArrivals(fresh.products).slice(0, 12)}
       />
     </div>
   );

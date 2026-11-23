@@ -4,7 +4,7 @@ const keys=['q','category','gender','min','max','stock','sort','badge','page'] a
 export function readCatalogParams(params:URLSearchParams):{filters:Filters;view:CatalogView} {
  const filters:Filters={};
  for(const key of keys){const value=params.get(key);if(value)filters[key]=value;}
- if(filters.gender&&!['men','women','unisex'].includes(filters.gender))delete filters.gender;
+ if(!['men','women','unisex','all'].includes(filters.gender||''))filters.gender='men';
  const view=params.get('view');
  if(!['popular','new','price-asc','price-desc','featured'].includes(filters.sort||''))filters.sort='popular';
  return {filters,view:view==='favorites'?'favorites':'catalog'};

@@ -5,3 +5,5 @@
 .framed { .primary { letter-spacing:.37em; padding-left:.37em; } .secondary { display:flex; align-items:center; gap:.6em; padding-left:0; width:92%; justify-content:center; font-size:.35em; font-weight:400; &::before,&::after { content:''; flex:1; height:1px; background:currentColor; } } }
 
 .inline { flex-direction:row; gap:.35em; .secondary { width:auto; &::before,&::after { flex:none; width:1.2em; } } }
+
+.uniform .primary { letter-spacing:.16em; padding-left:.16em; }

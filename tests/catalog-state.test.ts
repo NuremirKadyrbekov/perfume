@@ -32,6 +32,15 @@ test('назначение сохраняется в URL и учитываетс
  assert.deepEqual(readCatalogParams(catalogParams(state.filters)),state);
  assert.equal(activeFilterCount({gender:'women'}),1);
  assert.equal(activeFilterCount({gender:'invalid'}),0);
- assert.equal(readCatalogParams(new URLSearchParams('gender=invalid')).filters.gender,undefined);
+ assert.equal(readCatalogParams(new URLSearchParams('gender=invalid')).filters.gender,'men');
  assert.equal(catalogParams({...state.filters,gender:''}).has('gender'),false);
+});
+
+test('по умолчанию мужские; явное «Все» сохраняется при навигации',()=>{
+ assert.equal(readCatalogParams(new URLSearchParams()).filters.gender,'men');
+ const state=readCatalogParams(new URLSearchParams('gender=all&q=rose'));
+ assert.equal(state.filters.gender,'all');
+ assert.deepEqual(readCatalogParams(catalogParams(state.filters)),state);
+ assert.equal(activeFilterCount(state.filters),0);
+ assert.equal(filterDemo(demoProducts,{gender:'all'}).count,filterDemo(demoProducts,{}).count);
 });

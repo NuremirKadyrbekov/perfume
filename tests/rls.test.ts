@@ -20,6 +20,8 @@ test('SQL-миграция и RLS: публикация, роли, CRUD, кат�
   await db.exec(await readFile('supabase/migrations/202611190002_simplify_products.sql','utf8'));
   await db.exec(await readFile('supabase/migrations/202611190003_product_card_background.sql','utf8'));
   await db.exec(await readFile('supabase/migrations/202611190004_palace_home.sql','utf8'));
+  await db.exec(await readFile('supabase/migrations/202611230001_gender_categories.sql','utf8'));
+  assert.deepEqual((await db.query<{gender_categories:unknown}>('select gender_categories from public.site_settings')).rows[0].gender_categories,{men:null,women:null,unisex:null});
   assert.equal((await db.query<{home_name:string}>('select home_name from public.site_settings where id=1')).rows[0].home_name,'Hayat Perfumes');
   await db.exec(await readFile('supabase/migrations/202611200001_catalog_description_search.sql','utf8'));
   assert.equal((await db.query("select id from public.products where search_text ilike '%Existing description%'")).rows.length,1);
@@ -47,6 +49,8 @@ test('SQL-миграция и RLS: публикация, роли, CRUD, кат�
   const published=(await db.query<{id:string}>("insert into public.products(name,brand,slug,price,published,in_stock,category_ids) values ('Visible','Brand','visible',100,true,false,$1) returning id",[[cat]])).rows[0].id;
   await db.exec("insert into public.products(name,brand,slug,price,published) values ('Hidden','Brand','hidden',200,false); insert into public.banners(title,published) values ('Visible',true),('Hidden',false);");
   await db.exec("update public.site_settings set name='Store',whatsapp='+996555123456' where id=1");
+  await db.query('update public.site_settings set gender_categories=$1::jsonb where id=1',[JSON.stringify({men:[cat],women:[],unisex:null})]);
+  await assert.rejects(db.exec("update public.site_settings set gender_categories='{}'::jsonb"));
   assert.equal(await count('products'),2);
   assert.equal(await count('banners'),2);
   await role('anon');
@@ -54,6 +58,8 @@ test('SQL-миграция и RLS: публикация, роли, CRUD, кат�
   assert.equal(await count('banners'),1,'скрытый баннер не виден');
   assert.equal((await db.query("select * from public.products where slug='hidden'")).rows.length,0);
   assert.equal((await db.query<{name:string}>('select name from public.site_settings')).rows[0].name,'Store');
+  assert.deepEqual((await db.query<{gender_categories:unknown}>('select gender_categories from public.site_settings')).rows[0].gender_categories,{men:[cat],women:[],unisex:null});
+  await assert.rejects(db.exec("update public.site_settings set gender_categories='{}'::jsonb"));
   await assert.rejects(db.exec("insert into public.products(name,brand,slug,price) values ('bad','bad','bad',1)"));
   await assert.rejects(db.exec('delete from public.products'));
   await assert.rejects(db.exec('truncate public.products'));
@@ -67,6 +73,8 @@ test('SQL-миграция и RLS: публикация, роли, CRUD, кат�
   assert.equal(await count('products'),1,'обычный пользователь не публикует скрытый товар');
   await db.exec("update public.site_settings set name='Hacked'");
   assert.equal((await db.query<{name:string}>('select name from public.site_settings')).rows[0].name,'Store');
+  assert.deepEqual((await db.query<{gender_categories:unknown}>('select gender_categories from public.site_settings')).rows[0].gender_categories,{men:[cat],women:[],unisex:null});
+  assert.equal((await db.query("update public.site_settings set gender_categories='{}'::jsonb returning id")).rows.length,0);
   await role('authenticated',admin);
   await assert.rejects(db.exec("update public.products set old_price=50 where slug='visible'"));
   await assert.rejects(db.exec("insert into public.products(name,brand,slug,price,category_ids) values ('bad','bad','bad',1,ARRAY['20000000-0000-4000-8000-000000000000']::uuid[])"));

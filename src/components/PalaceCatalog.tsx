@@ -1,4 +1,5 @@
 "use client";
+import {PUBLIC_DATA_FRESH_MS} from '@/lib/cache-policy';
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -13,13 +14,17 @@ import {
   activeFilterCount,
   catalogParams,
   readCatalogParams,
+  readFavoriteIds,
+  FAVORITES_KEY,
   type CatalogView,
 } from "@/lib/catalog-state";
+import {catalogGenders,visibleGenderCategories,normalizeGenderCategory} from '@/lib/gender-categories';
+import {catalogCache,catalogCacheKey,PUBLIC_DATA_CHANGED,type CatalogResult} from '@/lib/catalog-cache';
 import { PAGE_SIZE, parseFilters } from "@/lib/catalog";
 import type { Category, Filters, Product, Settings } from "@/lib/types";
 import s from "./PalaceCatalog.module.scss";
 
-const genderOptions=[{value:'',label:'Все'},{value:'men',label:'Мужские'},{value:'women',label:'Женские'},{value:'unisex',label:'Универсальный'}] as const;
+const genderOptions=catalogGenders;
 
 type Props = {
   settings: Settings;
@@ -28,6 +33,7 @@ type Props = {
   initialView: CatalogView;
   initialProducts: Product[];
   initialCount: number;
+  initialFetchedAt: number;
 };
 export function PalaceCatalog({
   settings,
@@ -36,13 +42,19 @@ export function PalaceCatalog({
   initialView,
   initialProducts,
   initialCount,
+  initialFetchedAt,
 }: Props) {
+  const [initialFavoriteResult]=useState(()=>{
+    if(initialView!=='favorites'||typeof window==='undefined')return undefined;
+    try{return catalogCache.peek(catalogCacheKey(initialFilters,'favorites',readFavoriteIds(localStorage.getItem(FAVORITES_KEY))))?.value;}
+    catch{return undefined;}
+  });
   const [filters, setFilters] = useState(initialFilters),
     [view, setView] = useState(initialView);
   const [query, setQuery] = useState(initialFilters.q || "");
-  const [products, setProducts] = useState(initialProducts),
-    [count, setCount] = useState(initialCount);
-  const [loading, setLoading] = useState(initialView === "favorites"),
+  const [products, setProducts] = useState(initialFavoriteResult?.products??initialProducts),
+    [count, setCount] = useState(initialFavoriteResult?.count??initialCount);
+  const [loading, setLoading] = useState(initialView === "favorites"&&!initialFavoriteResult),
     [error, setError] = useState(""),
     [reload, setReload] = useState(0);
   const [filterOpen, setFilterOpen] = useState(false),
@@ -55,7 +67,7 @@ export function PalaceCatalog({
     pages = Math.ceil(count / PAGE_SIZE);
   const idsKey = view === "favorites" ? favorites.ids.join(",") : "";
   const requestKey = JSON.stringify({ filters, view, idsKey, reload });
-  const lastRequest = useRef(initialView === "favorites" ? "" : requestKey);
+  const refreshAfter=useRef(initialFetchedAt);
   const initialSignature = JSON.stringify({
     initialFilters,
     initialView,
@@ -72,19 +84,21 @@ export function PalaceCatalog({
     setProducts(initialProducts);
     setCount(initialCount);
     setError("");
-    lastRequest.current = "";
+    refreshAfter.current=initialFetchedAt;
   }, [
     initialSignature,
     initialFilters,
     initialView,
     initialProducts,
     initialCount,
+    initialFetchedAt,
   ]);
   function navigate(
     next: Filters,
     nextView: CatalogView = view,
     replace = false,
   ) {
+    next=normalizeGenderCategory({...next,gender:next.gender||'men'},categories,settings);
     setFilters(next);
     setView(nextView);
     setQuery(next.q || "");
@@ -100,15 +114,16 @@ export function PalaceCatalog({
       const next = readCatalogParams(
         new URLSearchParams(window.location.search),
       );
-      setFilters(next.filters);
+      const normalized=normalizeGenderCategory(next.filters,categories,settings);
+      setFilters(normalized);
       setView(
         window.location.pathname === "/favorites" ? "favorites" : next.view,
       );
-      setQuery(next.filters.q || "");
+      setQuery(normalized.q || "");
     };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
-  }, []);
+  }, [categories,settings]);
   useEffect(() => {
     if (query === (filters.q || "")) return;
     const timer = setTimeout(
@@ -118,43 +133,42 @@ export function PalaceCatalog({
     );
     return () => clearTimeout(timer);
   }, [query, filters, view]);
+  useEffect(()=>{
+    // Seed only once per server response, never extend freshness on every render.
+    if(initialView==='catalog')catalogCache.seed(catalogCacheKey(initialFilters,initialView),{products:initialProducts,count:initialCount},initialFetchedAt);
+  },[initialFilters,initialView,initialProducts,initialCount,initialFetchedAt]);
+  const lastReload=useRef(reload);
   useEffect(() => {
     if (view === "favorites" && !favorites.ready) return;
-    if (lastRequest.current === requestKey) return;
-    lastRequest.current = requestKey;
-    const controller = new AbortController();
+    let active=true;
+    const key=catalogCacheKey(filters,view,idsKey.split(',').filter(Boolean));
+    const cached=catalogCache.peek(key);
+    const force=lastReload.current!==reload;lastReload.current=reload;
+    if(cached){setProducts(cached.value.products);setCount(cached.value.count);}
+    else {setProducts([]);setCount(0);}
+    setError('');
+    if(cached?.fresh&&!force){setLoading(false);return;}
     setLoading(true);
-    setError("");
-    const params = catalogParams(filters, view);
-    if (view === "favorites") params.set("ids", idsKey);
-    fetch(`/api/catalog?${params}`, {
-      signal: controller.signal,
-      cache: "no-store",
-    })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok)
-          throw new Error(data.error || "Не удалось загрузить товары");
-        return data;
-      })
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setProducts(data.products);
-          setCount(data.count);
-        }
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted)
-          setError(e instanceof Error ? e.message : "Ошибка загрузки");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => {
-      controller.abort();
-      lastRequest.current = "";
-    };
-  }, [requestKey, filters, view, idsKey, favorites.ready]);
+    const params=catalogParams(filters,view);
+    if(view==='favorites')params.set('ids',idsKey);
+    // Shared requests survive unmount; a departed view only unsubscribes.
+    catalogCache.load(key,async()=>{
+      const res=await fetch(`/api/catalog?${params}`,{cache:'no-store'});
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error||'Не удалось загрузить товары');
+      return data as CatalogResult;
+    },force).then(data=>{
+      if(active){setProducts(data.products);setCount(data.count);refreshAfter.current=Date.now();}
+    }).catch(e=>{if(active)setError(e instanceof Error?e.message:'Ошибка загрузки');})
+      .finally(()=>{if(active)setLoading(false);});
+    return()=>{active=false;};
+  }, [requestKey, filters, view, idsKey, favorites.ready,reload]);
+  useEffect(()=>{
+    const refresh=()=>{if(document.visibilityState==='visible'&&Date.now()-refreshAfter.current>=PUBLIC_DATA_FRESH_MS){refreshAfter.current=Date.now();setReload(n=>n+1);}};
+    const invalidate=()=>{refreshAfter.current=Date.now();setReload(n=>n+1);};
+    window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);window.addEventListener(PUBLIC_DATA_CHANGED,invalidate);
+    return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener(PUBLIC_DATA_CHANGED,invalidate);};
+  },[]);
   function applyFilters(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const min = Number(draft.min),
@@ -166,6 +180,8 @@ export function PalaceCatalog({
     setFilterOpen(false);
     navigate({ ...draft, page: "1" });
   }
+  const visibleCategories=visibleGenderCategories(categories,settings,filters.gender);
+  const draftCategories=visibleGenderCategories(categories,settings,draft.gender);
   const title = view === "favorites" ? "Избранное" : "Каталог";
   return (
     <>
@@ -236,10 +252,15 @@ export function PalaceCatalog({
         </div>
         <div className={s.genderSwitch} role="group" aria-label="Для кого аромат">
           {genderOptions.map(option=><motion.button key={option.value} type="button"
-            className={(filters.gender||'')===option.value?s.genderSelected:undefined}
-            aria-pressed={(filters.gender||'')===option.value}
+            className={(filters.gender||'men')===option.value?s.genderSelected:undefined}
+            aria-pressed={(filters.gender||'men')===option.value}
             whileTap={reduced?undefined:{scale:.97}}
-            onClick={()=>navigate({...filters,q:query,gender:option.value,page:'1'})}
+            onClick={()=>{
+              const next={...filters,q:query,gender:option.value,category:'',page:'1'};
+              setDraft(next);
+              setFilterError('');
+              navigate(next);
+            }}
           >{option.label}</motion.button>)}
         </div>
         <div
@@ -257,7 +278,7 @@ export function PalaceCatalog({
             </span>
             <span>Все</span>
           </button>
-          {categories.map((c) => (
+          {visibleCategories.map((c) => (
             <button
               key={c.id}
               className={`${s.category} ${filters.category === c.slug ? s.selectedCategory : ""}`}
@@ -287,7 +308,8 @@ export function PalaceCatalog({
             {favorites.error}
           </p>
         )}
-        {error ? (
+        {error&&products.length>0&&<p role="alert" className={s.error}>{error} <button type="button" onClick={()=>setReload(n=>n+1)}>Повторить</button></p>}
+        {error&&products.length===0 ? (
           <div role="alert" className={s.empty}>
             <h2>Не удалось обновить каталог</h2>
             <p>{error}</p>
@@ -336,7 +358,7 @@ export function PalaceCatalog({
                   </p>
                   <button
                     className={s.primary}
-                    onClick={() => navigate({ sort: "popular" }, view)}
+                    onClick={() => navigate({ sort: "popular",gender:"men" }, view)}
                   >
                     Сбросить фильтры
                   </button>
@@ -383,7 +405,7 @@ export function PalaceCatalog({
               onChange={(e) => setDraft({ ...draft, category: e.target.value })}
             >
               <option value="">Все ароматы</option>
-              {categories.map((c) => (
+              {draftCategories.map((c) => (
                 <option key={c.id} value={c.slug}>
                   {c.name}
                 </option>
@@ -457,7 +479,7 @@ export function PalaceCatalog({
             className={s.textButton}
             onClick={() => {
               setFilterError("");
-              setDraft({ q: filters.q, sort: filters.sort });
+              setDraft({ q: filters.q, sort: filters.sort,gender:filters.gender });
             }}
           >
             Очистить фильтры

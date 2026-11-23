@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { redirect } from "next/navigation";
 import { getCatalogResults, getSite } from "@/lib/data";
+import {normalizeGenderCategory} from "@/lib/gender-categories";
 import { readCatalogParams } from "@/lib/catalog-state";
 import { PalaceCatalog } from "@/components/PalaceCatalog";
 import { palaceFont } from "@/lib/palace-font";
@@ -37,10 +38,11 @@ export default async function Catalog({
       <PalaceCatalog
         settings={settings}
         categories={categories}
-        initialFilters={filters}
+        initialFilters={normalizeGenderCategory(filters,categories,settings)}
         initialView={view}
         initialProducts={result.products}
         initialCount={result.count}
+        initialFetchedAt={Date.now()}
       />
     </div>
   );
