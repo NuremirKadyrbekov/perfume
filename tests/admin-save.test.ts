@@ -9,6 +9,7 @@ test('ошибки схемы отделяются от прав, категор
  assert.equal(adminSaveFailure({code:'PGRST204'},'products').code,'SCHEMA_UPDATE_REQUIRED');
  assert.equal(adminSaveFailure({code:'23502',message:'null value in column "price" of relation "products" violates not-null constraint'},'products').status,409);
  assert.equal(adminSaveFailure({code:'42501'},'products').status,403);
+ assert.match(adminSaveFailure({code:'PGRST204',message:"Could not find the 'composition' column"},'products').error,/202611240002_product_composition/);
  assert.equal(adminSaveFailure({code:'23505'},'products').error,'Такая ссылка уже используется');
  assert.match(adminSaveFailure({code:'P0001',message:'Категория не существует'},'products').error,/категория/);
 });
@@ -31,6 +32,8 @@ test('обновление старой схемы позволяет админ
   assert.deepEqual((await db.query<{price:string;top_notes:string;bg:string}>("select price,top_notes,background_image bg from public.products where slug='existing'")).rows[0],{price:'330.00',top_notes:'Original notes',bg:''});
   const genderMigration=await readFile('supabase/migrations/202611200003_product_gender.sql','utf8');
   await db.exec(genderMigration);await db.exec(genderMigration);
+  const compositionMigration=await readFile('supabase/migrations/202611240002_product_composition.sql','utf8');
+  await db.exec(compositionMigration);await db.exec(compositionMigration);
   assert.equal((await db.query<{gender:null}>("select gender from public.products where slug='existing'")).rows[0].gender,null);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[admin]);await db.exec('set role authenticated');
   const product=productSchema.parse({gender:'unisex',name:'New',brand:'Brand',slug:'new',short_description:'',images:[],category_ids:[],badges:[],published:false,in_stock:true});

@@ -1,9 +1,11 @@
 'use client';
+import {ProductComposition} from './ProductComposition';
+import {ProductBadge} from './BadgeProvider';
 import {useEffect,useId,useRef,useState} from 'react';
 import Image from 'next/image';
 import {motion,useReducedMotion} from 'motion/react';
 import {X} from './Icons';
-import {badgeLabels,genderLabels,type Product} from '@/lib/types';
+import {genderLabels,type Product} from '@/lib/types';
 import {palaceFont} from '@/lib/palace-font';
 import {WhatsAppButton} from './WhatsAppButton';
 import {useStoreWhatsApp} from './StoreContactProvider';
@@ -30,9 +32,9 @@ export function ProductModal({product:p,onClose}:{product:Product;onClose:()=>vo
   <motion.div className={s.body} initial={reduced?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:.2}}>
    <div className={s.photo}><Image src={images[active]} alt={`${p.brand} ${p.name} — фото ${active+1}`} fill sizes="(max-width: 600px) 90vw, 520px" priority/></div>
    {images.length>1&&<div className={s.thumbnails} aria-label="Фотографии товара">{images.map((src,i)=><button type="button" key={`${src}-${i}`} onClick={()=>setActive(i)} aria-label={`Показать фото ${i+1}`} aria-pressed={i===active}><Image src={src} alt="" fill sizes="64px"/></button>)}</div>}
-   <div className={s.details}>{p.badges.length>0&&<div className={s.badges}>{p.badges.map(b=><span key={b} className={`${s.badge} ${s[b]}`}>{b==='discount'&&discount!==null?`Скидка −${discount}%`:badgeLabels[b]}</span>)}</div>}
+   <div className={s.details}>{p.badges.length>0&&<div className={s.badges}>{p.badges.map(b=><ProductBadge key={b} badge={b} discount={discount} className={`${s.badge} ${s[b]||''}`}/>)}</div>}
    <span className={p.in_stock?s.inStock:s.outStock}>{p.in_stock?'В наличии':'Нет в наличии'}</span>
-   {p.gender&&<p className={s.gender}>Для кого: {genderLabels[p.gender]}</p>}<section className={s.description} aria-label="Описание аромата">{summary&&<p>{summary}</p>}{description&&description!==summary&&<p>{description}</p>}{!summary&&!description&&<p className={s.emptyDescription}>Описание пока не добавлено.</p>}</section>
+   {p.gender&&<p className={s.gender}>Для кого: {genderLabels[p.gender]}</p>}<ProductComposition value={p.composition}/><section className={s.description} aria-label="Описание аромата">{summary&&<p>{summary}</p>}{description&&description!==summary&&<p>{description}</p>}{!summary&&!description&&<p className={s.emptyDescription}>Описание пока не добавлено.</p>}</section>
    <WhatsAppButton phone={phone} name={`${p.brand} ${p.name}`} slug={p.slug}/>
    </div>
   </motion.div>

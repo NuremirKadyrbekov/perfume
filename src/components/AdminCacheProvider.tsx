@@ -15,7 +15,7 @@ export function AdminCacheProvider({children}:{children:React.ReactNode}){
    try{
     const value=JSON.parse(event.newValue);
     if(value.logout){cache.clear();setLocked(true);router.replace('/login');router.refresh();}
-    else if(['products','categories','banners','settings'].includes(value.section))cache.invalidate(value.section as AdminSection);
+    else if(['products','categories','banners','settings','badges'].includes(value.section))cache.invalidate(value.section as AdminSection);
    }catch{/* Ignore unrelated or malformed events. */}
   };
   window.addEventListener('storage',sync);

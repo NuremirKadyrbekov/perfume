@@ -1,10 +1,11 @@
 export const badgeLabels = { new: 'Новинка', popular: 'Популярное', sale: 'Акция', discount: 'Скидка' } as const;
-export type Badge = keyof typeof badgeLabels;
+export type Badge = string;
+export type BadgeDefinition={id:string;label:string;sort_order:number};
 export const genderLabels={men:'Мужское',women:'Женское',unisex:'Унисекс (универсальный)'} as const;
 export type Gender=keyof typeof genderLabels;
 export type Product = {
  id: string; slug: string; name: string; brand: string; price: number | null; old_price: number | null;
- short_description: string; description: string; volume: string; concentration: string;
+ short_description: string; description: string; composition: string; volume: string; concentration: string;
  country: string; gender: Gender | null;
  background_image: string; images: string[]; category_ids: string[]; badges: Badge[];
  published: boolean; in_stock: boolean; sort_order: number; popularity: number; created_at: string;

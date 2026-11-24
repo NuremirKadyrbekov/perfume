@@ -1,4 +1,5 @@
 'use client';
+import {ProductBadge} from './BadgeProvider';
 import {useState} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -10,7 +11,7 @@ import {BrandWordmark} from './BrandWordmark';
 import {NewArrivalsCarousel} from './NewArrivalsCarousel';
 import {PalaceDialog} from './PalaceDialog';
 import {ChevronRight} from './Icons';
-import {badgeLabels,type Product,type Settings} from '@/lib/types';
+import {type Product,type Settings} from '@/lib/types';
 import {money} from '@/lib/catalog';
 import {splitLastWord} from '@/lib/palace';
 import s from './PalaceHome.module.scss';
@@ -35,7 +36,7 @@ function NewProductCard({product:p}:{product:Product}) {
   <div className={s.popularInfo}>
    <h3>{p.name}</h3>
    {p.short_description&&<p className={s.newDescription}>{p.short_description}</p>}
-   {p.badges.length>0&&<div className={s.newBadges}>{p.badges.map(b=><span key={b} className={`${s.newBadge} ${s['newBadge_'+b]}`}>{b==='discount'&&discount!==null?`Скидка −${discount}%`:badgeLabels[b]}</span>)}</div>}
+   {p.badges.length>0&&<div className={s.newBadges}>{p.badges.map(b=><ProductBadge key={b} badge={b} discount={discount} className={`${s.newBadge} ${s['newBadge_'+b]||''}`}/>)}</div>}
    <div className={s.newFooter}>
     <GenderBadge gender={p.gender}/>
     {p.price!==null&&<div className={s.price}><strong>{money(p.price)}</strong>{discount!==null&&<del>{money(p.old_price)}</del>}</div>}

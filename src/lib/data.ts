@@ -8,20 +8,21 @@ import { configured, demoMode, supabaseUrl, supabaseKey } from './config';
 import { demoCategories, demoProducts, demoBanners, defaultSettings } from './demo';
 import { filterDemo, PAGE_SIZE, parseFilters } from './catalog';
 import {normalizeGenderCategory} from './gender-categories';
+import {systemBadges} from './badges';
 import {clientStoreName} from './palace';
-import type { Product, Category, Banner, Settings, Filters } from './types';
+import type { Product, Category, Banner, Settings, Filters,BadgeDefinition } from './types';
 const publicClient = () => createClient(supabaseUrl!, supabaseKey!, {auth:{persistSession:false,autoRefreshToken:false}});
 const cacheSource=supabaseUrl||'demo';
 function ensureConfig() { if (!configured && !demoMode) throw new Error('Не настроено подключение к Supabase. См. README.md'); }
 async function loadSite() {
  ensureConfig();
- if (demoMode) return {settings:defaultSettings,categories:demoCategories,banners:demoBanners};
+ if (demoMode) return {settings:defaultSettings,categories:demoCategories,banners:demoBanners,badges:systemBadges};
  const db=publicClient();
- const [settings,categories,banners] = await Promise.all([db.from('site_settings').select('*').eq('id',1).single(),db.from('categories').select('*').order('sort_order').order('name'),db.from('banners').select('*').eq('published',true).order('sort_order')]);
- if (settings.error || categories.error || banners.error) throw new Error('Не удалось загрузить настройки каталога');
- return {settings: {...settings.data,home_name:clientStoreName(settings.data.home_name||'')} as Settings,categories:categories.data as Category[],banners:banners.data as Banner[]};
+ const [settings,categories,banners,badges] = await Promise.all([db.from('site_settings').select('*').eq('id',1).single(),db.from('categories').select('*').order('sort_order').order('name'),db.from('banners').select('*').eq('published',true).order('sort_order'),db.from('badges').select('*').order('sort_order').order('label')]);
+ if (settings.error || categories.error || banners.error || (badges.error&&!['42P01','PGRST205'].includes(badges.error.code))) throw new Error('Не удалось загрузить настройки каталога');
+ return {settings: {...settings.data,home_name:clientStoreName(settings.data.home_name||'')} as Settings,categories:categories.data as Category[],banners:banners.data as Banner[],badges:badges.error?systemBadges:badges.data as BadgeDefinition[]};
 }
-const cachedSite=unstable_cache(loadSite,['public-site-v1',cacheSource],{revalidate:300,tags:[PUBLIC_SITE_TAG]});
+const cachedSite=unstable_cache(loadSite,['public-site-v2',cacheSource],{revalidate:300,tags:[PUBLIC_SITE_TAG]});
 export const getSite=cache(cachedSite);
 
 async function loadProducts(raw: Filters = {}, ids?:string[]) {

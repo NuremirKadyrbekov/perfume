@@ -19,6 +19,8 @@ test('SQL-миграция и RLS: публикация, роли, CRUD, кат�
   await db.exec("insert into public.products(name,brand,slug,price,old_price,description,volume,top_notes) values ('Probe','Brand','migration-probe',123,234,'Existing description','50 мл','Removed note')");
   await db.exec(await readFile('supabase/migrations/202611190002_simplify_products.sql','utf8'));
   await db.exec(await readFile('supabase/migrations/202611190003_product_card_background.sql','utf8'));
+  await db.exec(await readFile('supabase/migrations/202611240002_product_composition.sql','utf8'));
+  assert.equal((await db.query<{composition:string}>("select composition from public.products where slug='migration-probe'")).rows[0].composition,'');
   await db.exec(await readFile('supabase/migrations/202611190004_palace_home.sql','utf8'));
   await db.exec(await readFile('supabase/migrations/202611230001_gender_categories.sql','utf8'));
   assert.deepEqual((await db.query<{gender_categories:unknown}>('select gender_categories from public.site_settings')).rows[0].gender_categories,{men:null,women:null,unisex:null});
@@ -49,12 +51,14 @@ test('SQL-миграция и RLS: публикация, роли, CRUD, кат�
   const published=(await db.query<{id:string}>("insert into public.products(name,brand,slug,price,published,in_stock,category_ids) values ('Visible','Brand','visible',100,true,false,$1) returning id",[[cat]])).rows[0].id;
   await db.exec("insert into public.products(name,brand,slug,price,published) values ('Hidden','Brand','hidden',200,false); insert into public.banners(title,published) values ('Visible',true),('Hidden',false);");
   await db.exec("update public.site_settings set name='Store',whatsapp='+996555123456' where id=1");
+  await db.query('update public.products set composition=$1 where id=$2',['Бергамот, ваниль',published]);
   await db.query('update public.site_settings set gender_categories=$1::jsonb where id=1',[JSON.stringify({men:[cat],women:[],unisex:null})]);
   await assert.rejects(db.exec("update public.site_settings set gender_categories='{}'::jsonb"));
   assert.equal(await count('products'),2);
   assert.equal(await count('banners'),2);
   await role('anon');
   assert.equal(await count('products'),1,'нет в наличии не скрывает товар');
+  assert.equal((await db.query<{composition:string}>('select composition from public.products where id=$1',[published])).rows[0].composition,'Бергамот, ваниль');
   assert.equal(await count('banners'),1,'скрытый баннер не виден');
   assert.equal((await db.query("select * from public.products where slug='hidden'")).rows.length,0);
   assert.equal((await db.query<{name:string}>('select name from public.site_settings')).rows[0].name,'Store');

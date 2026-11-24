@@ -1,11 +1,11 @@
 import {TimedCache} from './timed-cache';
-import type {Product,Category,Banner,Settings} from './types';
-export type AdminSection='products'|'categories'|'banners'|'settings';
-export type AdminEntity=Product|Category|Banner|Settings;
+import type {Product,Category,Banner,Settings,BadgeDefinition} from './types';
+export type AdminSection='products'|'categories'|'banners'|'settings'|'badges';
+export type AdminEntity=Product|Category|Banner|Settings|BadgeDefinition;
 export type AdminResult={data:AdminEntity[];count?:number};
 export type AdminView={search:string;published:string;page:number;gender?:string;category?:string};
 export const ADMIN_CACHE_SYNC_KEY='hayat-admin-cache-change';
-const sections:AdminSection[]=['products','categories','banners','settings'];
+const sections:AdminSection[]=['products','categories','banners','settings','badges'];
 export class AdminApiError extends Error {constructor(message:string,public status:number){super(message);}}
 export class AdminRequestCancelled extends Error {}
 export type AdminResponse=AdminResult|{data:AdminEntity}|{ok:boolean};

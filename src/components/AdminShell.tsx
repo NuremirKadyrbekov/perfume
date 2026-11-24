@@ -2,6 +2,7 @@
 import {createContext,useCallback,useContext,useEffect,useRef,useState} from 'react';
 import {usePathname,useRouter} from 'next/navigation';
 import {AdminHeader,AdminNavbar} from './AdminChrome';
+import {AdminBadgeRegistry} from './AdminBadgeRegistry';
 import {AdminSkeleton} from './AdminSkeleton';
 import {AdminCacheProvider,useAdminCache,notifyAdminLogout} from './AdminCacheProvider';
 import {adminRequestKey} from '@/lib/admin-cache';
@@ -10,7 +11,7 @@ import s from './Admin.module.scss';
 const NavigationContext=createContext<(dirty:boolean)=>void>(()=>{});
 export const useAdminNavigation=()=>useContext(NavigationContext);
 export function AdminShell({userId,...props}:{userId:string;email:string;children:React.ReactNode}) {
- return <AdminCacheProvider key={userId}><AdminShellContent {...props}/></AdminCacheProvider>;
+ return <AdminCacheProvider key={userId}><AdminBadgeRegistry><AdminShellContent {...props}/></AdminBadgeRegistry></AdminCacheProvider>;
 }
 function AdminShellContent({email,children}:{email:string;children:React.ReactNode}) {
  const cache=useAdminCache();
