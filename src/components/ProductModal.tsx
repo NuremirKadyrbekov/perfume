@@ -44,8 +44,8 @@ export function ProductModal({product:p,onClose,imageSources={}}:{product:Produc
    <div className={s.details}>
    <section className={s.description} aria-label="Описание аромата">{summary&&<p>{summary}</p>}{description&&description!==summary&&<p>{description}</p>}{!summary&&!description&&<p className={s.emptyDescription}>Описание пока не добавлено.</p>}</section>
    <ProductComposition value={p.composition}/>
-   <WhatsAppButton phone={phone} name={`${p.brand} ${p.name}`} slug={p.slug}/>
    </div>
   </motion.div>
+  <footer className={s.actions}><WhatsAppButton phone={phone} name={`${p.brand} ${p.name}`} slug={p.slug}/></footer>
  </dialog>;
 }
