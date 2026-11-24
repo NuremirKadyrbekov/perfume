@@ -1,2 +1,42 @@
-.tags { display:flex; flex-wrap:wrap; gap:7px; margin:0; padding:0; list-style:none; li { max-width:100%; padding:7px 12px; border:1px solid #f1dece; border-radius:100px; background:#fff5ed; color:#a65a32; font:500 12px/1.4 'Inter',Arial,sans-serif; overflow-wrap:anywhere; } }
+.tags { display:flex; flex-wrap:wrap; gap:7px; margin:0; padding:0; list-style:none; li { max-width:100%; padding:7px 12px; border:1px solid #dedee3; border-radius:100px; background:#fff; color:#000; font:500 12px/1.4 'Inter',Arial,sans-serif; overflow-wrap:anywhere; } }
 .section { margin:16px 0; h3 { margin:0 0 10px; color:#929299; font-size:13px; font-weight:500; line-height:1.5; } }
+.tags li.rose,.tags li.musk,.tags li.whiteMusk,.tags li.bergamot,.tags li.vanilla,.tags li.grapefruit,.tags li.cedar,.tags li.jasmine,.tags li.amber,.tags li.lavender,.tags li.vetiver,.tags li.cardamom,.tags li.sandalwood,.tags li.ginger,.tags li.patchouli,.tags li.mandarin,.tags li.marine,.tags li.pineapple,.tags li.blackcurrant,.tags li.mint,.tags li.apple,.tags li.peach,.tags li.lemon,.tags li.ambroxan,.tags li.leather,.tags li.oud,.tags li.lychee,.tags li.raspberry { display:inline-flex; align-items:center; gap:6px; svg { flex-shrink:0; } span { min-width:0; } }
+.tags li.rose { background:#fff0f5; border-color:#f5d7e3; color:#ac5277; }
+.tags li.musk { background:#fff; border-color:#E3C8B2; color:#A56F4B; }
+.tags li.whiteMusk { background:#FAF9F6; border-color:#DDD7CF; color:#8A8178; }
+.tags li.bergamot { background:#F0F7E5; border-color:#D1E3B5; color:#648B32; }
+.tags li.vanilla { background:#FFF5DF; border-color:#EAD6AA; color:#A67C35; }
+.tags li.grapefruit { background:#FFF0E9; border-color:#F4C9B8; color:#CD7050; }
+.tags li.cedar { background:#F1EDE5; border-color:#D8CBB9; color:#81654A; }
+.tags li.jasmine { background:#F6F7EC; border-color:#DCE2C6; color:#849454; }
+.tags li.amber { background:#FFF1DC; border-color:#EBC58D; color:#B47A2C; }
+.tags li.lavender { background:#F3EEFA; border-color:#DCD0EE; color:#9473BA; }
+.tags li.vetiver { background:#EEF1E5; border-color:#CDD6BB; color:#70804C; }
+.tags li.cardamom { background:#F1F3E4; border-color:#D4DBAF; color:#7B873F; }
+.tags li.sandalwood { background:#F8EEE4; border-color:#E2C9B0; color:#A47B53; }
+.tags li.ginger { background:#FFF1E2; border-color:#E9CEAB; color:#B58A50; }
+.tags li.patchouli { background:#E9F0E7; border-color:#C0D2BB; color:#52764B; }
+.tags li.mandarin { background:#FFF2E2; border-color:#F5CFA2; color:#C58232; }
+.tags li.marine { background:#E8F5FA; border-color:#BCDDEB; color:#4F94B3; }
+
+.tags li.pineapple { background:#FFF7DB; border-color:#ECDD9B; color:#A58228; }
+
+.tags li.blackcurrant { background:#F1EAF5; border-color:#D8C6E2; color:#79558E; }
+
+.tags li.mint { background:#E5F6EF; border-color:#B4DFCD; color:#459679; }
+
+.tags li.apple { background:#F0F6E4; border-color:#D0DFB4; color:#789442; }
+
+.tags li.peach { background:#FFF0E8; border-color:#F2CCBC; color:#C78068; }
+
+.tags li.lemon { background:#FFFBE2; border-color:#E8DFA1; color:#B39A32; }
+
+.tags li.ambroxan { background:#EDF0F7; border-color:#CBD3E3; color:#7184A5; }
+
+.tags li.leather { background:#F3E9E2; border-color:#D7BFAF; color:#8B6048; }
+
+.tags li.oud { background:#EFE6DF; border-color:#CEB5A2; color:#79513A; }
+
+.tags li.lychee { background:#FCECF0; border-color:#EBC4CE; color:#B96B80; }
+
+.tags li.raspberry { background:#FCEAF0; border-color:#EDBED0; color:#B95478; }
