@@ -23,8 +23,8 @@ function SectionHeading({title,href}:{title:string;href:string}) {
 function CollectionCard({product:p,index}:{product:Product;index:number}) {
  const reduced=useReducedMotion();
  return <motion.article className={s.collectionCard} initial={reduced?false:{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.55,delay:reduced?0:.32+Math.min(index,5)*.07,ease:[.22,1,.36,1],scale:{duration:.12,delay:0}}} whileTap={{scale:.98}}><ProductLink product={p} aria-label={`${p.brand} ${p.name}`}>
- <div className={s.cardScene}>{p.background_image&&<Image src={p.background_image} alt="" fill sizes="(min-width: 616px) 202px, 33vw" priority={index<3} className={s.sceneImage}/>}</div>
- <div className={s.bottle}><Image src={p.images[0]||'/images/placeholder.svg'} alt={`${p.brand} ${p.name}`} fill sizes="(min-width: 616px) 150px, 25vw" priority={index<3}/></div>
+ <div className={s.cardScene}>{p.background_image&&<Image data-product-src={p.background_image} src={p.background_image} alt="" fill sizes="(min-width: 616px) 202px, 33vw" priority={index<3} className={s.sceneImage}/>}</div>
+ <div className={s.bottle}><Image data-product-src={p.images[0]||'/images/placeholder.svg'} src={p.images[0]||'/images/placeholder.svg'} alt={`${p.brand} ${p.name}`} fill sizes="(min-width: 616px) 150px, 25vw" priority={index<3}/></div>
  {p.gender&&<div className={s.collectionGender}><GenderBadge gender={p.gender} compact/></div>}
  <div className={s.collectionCaption}><h3>{p.name}</h3><p>{p.brand}</p></div>
  </ProductLink></motion.article>;
@@ -32,7 +32,7 @@ function CollectionCard({product:p,index}:{product:Product;index:number}) {
 function NewProductCard({product:p}:{product:Product}) {
  const discount=p.price!==null&&p.old_price!==null&&p.old_price>p.price?Math.round((p.old_price-p.price)/p.old_price*100):null;
  return <motion.article className={s.popularCard} whileTap={{scale:.985}}><ProductLink product={p}>
-  <div className={s.popularImage}><Image src={p.images[0]||'/images/placeholder.svg'} alt={`${p.brand} ${p.name}`} fill sizes="(min-width: 616px) 240px, 25vw"/></div>
+  <div className={s.popularImage}><Image data-product-src={p.images[0]||'/images/placeholder.svg'} src={p.images[0]||'/images/placeholder.svg'} alt={`${p.brand} ${p.name}`} fill sizes="(min-width: 616px) 240px, 25vw"/></div>
   <div className={s.popularInfo}>
    <h3>{p.name}</h3>
    {p.short_description&&<p className={s.newDescription}>{p.short_description}</p>}
